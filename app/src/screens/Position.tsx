@@ -2,13 +2,13 @@ import { useEffect, useState } from 'react'
 import type { AddKind, App } from '../useApp'
 import type { Income, Loan, Plan } from '../types'
 import { dayStamp, owed, planTake, shortDate } from '../lib/calc'
-import { clean, groupTyped } from '../lib/money'
+import { groupTyped, typedAmount } from '../lib/money'
 import { convert } from '../lib/rates'
 import { BinIcon, ChevronRight, WarnIcon } from '../components/icons'
 import { ACCENT, CurCode, DANGER, FormError, HideEye, LINE, VIOLET, pick } from '../components/ui'
 import { CurrencyTabs } from './Stats'
 import { INCOME } from './Home'
-import { IncomeFormBox, PlanFormBox, Switch } from './Money'
+import { IncomeFormBox, PlanFormBox } from './Money'
 
 const PRIO_COLOR = { 1: DANGER, 2: VIOLET, 3: '#8f92a0' } as const
 
@@ -486,6 +486,7 @@ function LoanBox({ app }: { app: App }) {
   const err = (k: string) => (app.errField === k ? DANGER : LINE)
   const { owe } = f
   const accounts = app.data.accounts
+  const accName = accounts.find((a) => a.id === f.accountId)?.name
   return (
     <div className="mini-form fp-form">
       <input
@@ -511,14 +512,48 @@ function LoanBox({ app }: { app: App }) {
           placeholder="0"
           value={f.amt ? groupTyped(f.amt) : ''}
           onChange={(e) => {
-            app.setLoanForm({ ...f, amt: clean(e.target.value) })
+            app.setLoanForm({ ...f, amt: typedAmount(e.target.value) })
             app.clearErr()
           }}
         />
       </div>
+      {/* Said, not assumed: an old debt must not add money that is long spent. */}
+      <div className="loan-when" role="radiogroup" aria-label={owe ? 'When you borrowed it' : 'When you lent it'}>
+        {[true, false].map((now) => {
+          const on = f.moves === now
+          const title = owe
+            ? now ? 'Borrowed it now' : 'An old debt'
+            : now ? 'Lending it now' : 'Lent it before'
+          const hint = !now
+            ? 'Money in hand stays the same.'
+            : (owe ? 'Adds it to ' : 'Takes it out of ') + (accName ?? 'money in hand') + '.'
+          return (
+            <button
+              key={String(now)}
+              type="button"
+              role="radio"
+              aria-checked={on}
+              className={on ? 'loan-when-opt is-on' : 'loan-when-opt'}
+              style={{ borderColor: on ? ACCENT : err('lmoves') }}
+              onClick={() => {
+                app.setLoanForm({ ...f, moves: now })
+                app.clearErr()
+              }}
+            >
+              <span className="loan-when-dot" />
+              <span className="plan-main">
+                <span className="plan-name">{title}</span>
+                <span className="plan-date">{hint}</span>
+              </span>
+            </button>
+          )
+        })}
+      </div>
       {accounts.length > 1 && (
         <>
-          <div className="fp-from">{owe ? 'Into' : 'From'}</div>
+          <div className="fp-from">
+            {f.moves === false ? (owe ? 'Paid back from' : 'Paid back into') : owe ? 'Into' : 'From'}
+          </div>
           <div className="pick-row fp-wrap" style={{ marginTop: 6 }}>
             {accounts.map((a) => (
               <button
@@ -534,13 +569,9 @@ function LoanBox({ app }: { app: App }) {
           </div>
         </>
       )}
-      <Switch
-        label={owe ? 'Add it to the balance' : 'Take it out of the balance'}
-        hint={f.moves ? undefined : owe ? 'Already in it. Only tracked.' : 'Already out of it. Only tracked.'}
-        on={f.moves}
-        onToggle={() => app.setLoanForm({ ...f, moves: !f.moves })}
+      <FormError
+        message={['lperson', 'lamt', 'lmoves', 'lacc'].includes(app.errField) ? app.formError : ''}
       />
-      <FormError message={['lperson', 'lamt', 'lacc'].includes(app.errField) ? app.formError : ''} />
       <div className="form-actions">
         <button type="button" className="editor-cancel" onClick={() => app.setLoanForm(null)}>
           Cancel
@@ -579,7 +610,7 @@ function RepayBox({ app }: { app: App }) {
           placeholder={groupTyped(String(Math.round(left * 100) / 100))}
           value={r.amt ? groupTyped(r.amt) : ''}
           onChange={(e) => {
-            app.setRepay({ ...r, amt: clean(e.target.value) })
+            app.setRepay({ ...r, amt: typedAmount(e.target.value) })
             app.clearErr()
           }}
         />

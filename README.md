@@ -111,6 +111,18 @@ from then on — Record stays in view above the keyboard while you type.
 **Profile → Categories** is where one is renamed (every expense filed
 under it follows) or removed.
 
+**Another day.** Under the amount, a small **Today** pill opens the
+phone's calendar, for something you forgot to record. The day turns blue
+once another is picked, the toast says which day it went on, and the next
+expense starts on today again. A future day cannot be picked. The income
+form has the same pill next to **Money in**.
+
+**Decimals.** Amounts take up to two decimals. A phone whose number
+keyboard shows a comma instead of a point (Turkish, French and many other
+languages) works too: the comma is read as the decimal point. Amounts show
+their cents (TL 12.50), except in currencies counted in whole units, such
+as RWF.
+
 **Money in.** Under Record, **Record income** swaps the recorder for the
 income form, in the same place at the top, with a slow fade: the amount
 (the keyboard opens once the form has settled), where it came from, and
@@ -128,8 +140,8 @@ start.
 
 **Profile** opens from your initial at the top right of Home. It holds your
 account, categories and currencies, the ways of paying, the phone lock,
-reminders, **Show cents** (USD 12.50 rather than USD 13; whole units
-until you turn it on), and your data.
+reminders, **Show cents** (USD 12.50 rather than USD 13; on unless you
+turn it off), and your data.
 
 **Analytics is about spending.** One month at a time — this one unless
 you step back with ‹ — with what went, what that is a day, and how it
@@ -176,10 +188,11 @@ is repaid. A **debt** is the mirror: borrowed money comes into the account,
 and what you still owe is kept off Spendable, so borrowing never makes
 Spendable look bigger. Paying it back takes it out of the account and off
 what you owe. Both can be in any currency; the account takes that currency
-on if it did not hold it. If the money moved **before** your last balance
-update, switch off **Take it out of the balance** (or **Add it to the
-balance** for a debt): it is then only tracked, so the balance is not cut
-or raised twice. Repayments still move money either way.
+on if it did not hold it. The form asks, with nothing picked in advance, whether it happened
+**now** (borrowed it now, lending it now) or **before** (an old debt, lent
+it before). Money from before is already reflected in your balance, so it
+is only tracked: money in hand stays the same, and an old debt still
+comes off Spendable. Repayments move money either way.
 
 **Your balance.** On **Finances → Update balance**, type what each
 account actually holds. From then on every expense you record comes off
@@ -743,6 +756,7 @@ app/scripts/
   check-live.mjs        the browser flow against the real project
   check-cloud.mjs       drives the app against the emulators end to end
   check-sample.mjs      sample data opens, saves nothing, and leaves the account as it was
+  check-recording.mjs   recording on another day, and decimals typed with a comma (no emulator)
   check-speed.mjs       how long opening takes on a slowed-down phone
   check-layout.mjs      every screen on four phone sizes
   make-icons.mjs        the home-screen icons from the logo

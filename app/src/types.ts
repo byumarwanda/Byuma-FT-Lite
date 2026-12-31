@@ -150,8 +150,13 @@ export interface Checkup {
 export interface Settings {
   /** Never read; kept so older saves load. Replaced by `cents`. */
   round: boolean
-  /** Show amounts with their cents (USD 12.50) rather than whole units. */
+  /** Never read; kept so older saves load. Cents were off unless asked for. */
   cents: boolean
+  /**
+   * Whole units only (USD 13, not USD 12.50). Off, so amounts show their
+   * cents, unless turned on in Profile → Show cents.
+   */
+  wholeUnits: boolean
   hideBal: boolean
   hideMonth: boolean
   hideSpent: boolean

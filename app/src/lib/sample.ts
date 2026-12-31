@@ -112,6 +112,7 @@ export function sampleData(now: number = Date.now()): UserData {
       settings: {
         round: false,
         cents: false,
+        wholeUnits: false,
         hideBal: false,
         hideMonth: false,
         hideSpent: false,

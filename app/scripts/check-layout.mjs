@@ -289,6 +289,7 @@ for (const device of DEVICES) {
   await page.click('.fp-kind >> text="Money lent"')
   await page.fill('input[aria-label="Lent to"]', 'Eric')
   await page.fill('input[aria-label="Amount lent"]', '20000')
+  await page.click('.loan-when-opt >> text=Lending it now')
   await shoot(page, device, '3.6-lend-form')
   await page.click('.fp-form .editor-save')
   await page.waitForSelector('button[aria-label="Loan to Eric"]')
@@ -296,7 +297,7 @@ for (const device of DEVICES) {
   await page.click('.fp-kind >> text="Debt"')
   await page.fill('input[aria-label="Owed to"]', 'Mugisha')
   await page.fill('input[aria-label="Amount owed"]', '30000')
-  await page.click('button[aria-label="Add it to the balance"]')
+  await page.click('.loan-when-opt >> text=Borrowed it now')
   await shoot(page, device, '3.6-debt-form')
   await page.click('.fp-form >> text=Add debt')
   await page.waitForSelector('button[aria-label="Debt to Mugisha"]')
@@ -429,12 +430,17 @@ for (const device of DEVICES) {
   await page.click('button[aria-label="Hide MoMo"]')
   await page.waitForTimeout(300)
   await shoot(page, device, '6.6-profile-methods')
-  // Show cents: the switch takes, and the setting is kept.
+  // Show cents: on from the start, and the switch takes both ways.
+  const centsOn = async () => (await page.getAttribute('button[aria-label="Show cents"]', 'aria-checked')) === 'true'
+  const startsOn = await centsOn()
   await page.click('button[aria-label="Show cents"]')
   await page.waitForTimeout(200)
-  if ((await page.getAttribute('button[aria-label="Show cents"]', 'aria-checked')) !== 'true') {
+  const turnsOff = !(await centsOn())
+  await page.click('button[aria-label="Show cents"]')
+  await page.waitForTimeout(200)
+  if (!startsOn || !turnsOff || !(await centsOn())) {
     failures++
-    console.log('  ✗ Show cents does not switch on')
+    console.log('  ✗ Show cents does not start on, or does not switch')
   }
   await page.evaluate(() => document.querySelector('.scroll').scrollTo(0, 99999))
   await page.waitForTimeout(200)

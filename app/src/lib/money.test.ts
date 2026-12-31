@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { clean, fmt, group, groupTyped, sanitizeAmount, toNumber } from './money'
+import { clean, fmt, group, groupTyped, hasCents, sanitizeAmount, toNumber, typedAmount } from './money'
 
 describe('money formatting', () => {
   it('puts the code before a grouped integer', () => {
@@ -68,7 +68,32 @@ describe('input cleaning', () => {
   })
 })
 
+describe('a decimal comma', () => {
+  it('reads a comma just typed as the decimal point', () => {
+    expect(sanitizeAmount('12,')).toBe('12.')
+    expect(sanitizeAmount('1,000,')).toBe('1000.')
+    expect(typedAmount('3,')).toBe('3.')
+  })
+  it('drops the grouping commas the field shows', () => {
+    expect(sanitizeAmount('1,000')).toBe('1000')
+    expect(sanitizeAmount('1,00')).toBe('100')
+    expect(sanitizeAmount('1,000.5')).toBe('1000.5')
+    expect(typedAmount('12,345')).toBe('12345')
+  })
+  it('keeps one point when there is one already', () => {
+    expect(sanitizeAmount('12.5,')).toBe('12.5')
+  })
+})
+
 describe('cents', () => {
+  it('never shows decimals for a currency counted in whole units', () => {
+    expect(fmt(1500.5, 'RWF', true)).toBe('RWF 1,501')
+    expect(fmt(12.5, 'TL', true)).toBe('TL 12.50')
+    expect(hasCents('USD')).toBe(true)
+    expect(hasCents('RWF')).toBe(false)
+    expect(hasCents('XYZ1')).toBe(true)
+  })
+
   it('shows whole units unless cents are asked for', () => {
     expect(fmt(12.5, 'USD')).toBe('USD 13')
     expect(fmt(12.5, 'USD', true)).toBe('USD 12.50')

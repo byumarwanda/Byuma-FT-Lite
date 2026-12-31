@@ -263,6 +263,17 @@ export const FlameIcon = () => (
   </svg>
 )
 
+/** A day on the calendar, for picking when something happened. */
+export const CalendarIcon = () => (
+  <svg
+    width="14" height="14" viewBox="0 0 20 20" fill="none" stroke="currentColor"
+    strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round"
+  >
+    <rect x="3.5" y="4.5" width="13" height="12" rx="2.5" />
+    <path d="M3.5 8.5h13M7 2.8v3.4M13 2.8v3.4" />
+  </svg>
+)
+
 /** Money coming in. */
 export const InIcon = () => (
   <svg

@@ -1,9 +1,9 @@
 import { useEffect, useRef, useState } from 'react'
-import type { App } from '../useApp'
+import { atOn, today, type App } from '../useApp'
 import type { Method } from '../types'
 import { amountIn, dayLabel } from '../lib/calc'
 import { groupTyped, sanitizeAmount } from '../lib/money'
-import { MICON, ChevronRight, FlameIcon, InIcon } from '../components/icons'
+import { MICON, CalendarIcon, ChevronRight, FlameIcon, InIcon } from '../components/icons'
 import { ACCENT, DANGER, FormError, LINE, pick } from '../components/ui'
 
 /** How many of the latest records the home screen shows. */
@@ -177,6 +177,11 @@ export function Home({ app }: { app: App }) {
           }}
         />
 
+        {/* When: today unless another day is picked, for something forgotten. */}
+        <div className="day-row">
+          <DayPick day={app.recDay} onPick={app.setRecDay} label="Day of the expense" />
+        </div>
+
         {/* How it was paid: cash, bank, MoMo — whichever are not kept off. */}
         <div className="methods">
           {app.methods.map((m) => {
@@ -274,7 +279,7 @@ export function Home({ app }: { app: App }) {
           className="income-link"
           onClick={() => {
             app.clearErr()
-            app.setIncomeRec({ amt: '', name: '' })
+            app.setIncomeRec({ amt: '', name: '', day: '' })
           }}
         >
           <span className="income-link-icon">
@@ -285,6 +290,42 @@ export function Home({ app }: { app: App }) {
         <Recent app={app} rates={rates} />
       </div>
     </div>
+  )
+}
+
+/**
+ * The day something happened: Today, Yesterday or 28 Dec, on a small pill
+ * (empty means today)
+ * that opens the phone's own calendar. A day in the future cannot be
+ * picked; a day other than today shows in the accent colour so it is not
+ * missed.
+ */
+function DayPick({
+  day,
+  onPick,
+  label,
+}: {
+  day: string
+  onPick: (day: string) => void
+  label: string
+}) {
+  const now = today()
+  const set = !!day && day !== now
+  return (
+    <label className={set ? 'day-pick is-set' : 'day-pick'}>
+      <CalendarIcon />
+      <span>{set ? dayLabel(atOn(day)) : 'Today'}</span>
+      <input
+        type="date"
+        aria-label={label}
+        max={now}
+        value={day || now}
+        onChange={(e) => {
+          const v = e.target.value
+          onPick(v && v < now ? v : '')
+        }}
+      />
+    </label>
   )
 }
 
@@ -360,6 +401,11 @@ function IncomeRecorder({
           <InIcon />
         </span>
         Money in
+        <DayPick
+          day={rec.day}
+          onPick={(day) => app.setIncomeRec({ ...rec, day })}
+          label="Day it came in"
+        />
       </div>
       <div
         className="money-row"
