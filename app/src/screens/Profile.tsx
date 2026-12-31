@@ -19,7 +19,8 @@ export function Profile({ app }: { app: App }) {
   ]
 
   const phoneOn = !!user?.passkeyId
-  const { cents, remind, hiddenMethods } = data.settings
+  const { remind, hiddenMethods } = data.settings
+  const cents = !data.settings.wholeUnits
 
   return (
     <div className="page">
@@ -167,7 +168,7 @@ export function Profile({ app }: { app: App }) {
             role="switch"
             aria-checked={cents}
             aria-label="Show cents"
-            onClick={() => app.setSetting('cents')}
+            onClick={() => app.setSetting('wholeUnits')}
             style={{
               background: cents ? ACCENT : 'rgba(20,22,31,.14)',
               justifyContent: cents ? 'flex-end' : 'flex-start',

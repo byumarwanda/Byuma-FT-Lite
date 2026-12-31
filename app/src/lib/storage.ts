@@ -142,6 +142,7 @@ export function freshData(): UserData {
     settings: {
       round: false,
       cents: false,
+      wholeUnits: false,
       hideBal: false,
       hideMonth: false,
       hideSpent: false,
@@ -351,6 +352,7 @@ export function normalise(
     ...base.settings,
     round: !!rawSettings.round,
     cents: !!rawSettings.cents,
+    wholeUnits: !!rawSettings.wholeUnits,
     hideBal: !!rawSettings.hideBal,
     hideMonth: !!rawSettings.hideMonth,
     hideSpent: !!rawSettings.hideSpent,

@@ -16,11 +16,12 @@ import type {
   ToastState,
   UserData,
 } from './types'
-import { clean, fmt as fmtMoney, toNumber } from './lib/money'
+import { fmt as fmtMoney, toNumber, typedAmount } from './lib/money'
 import { BASE_CURS, convert, estRate, fetchRates, withRate } from './lib/rates'
 import {
   countedIncome,
   countedItems,
+  dayLabel,
   debtsTake,
   dueSoon,
   p1Shortfall,
@@ -113,6 +114,13 @@ export function atOn(day: string, now: number = Date.now()): number {
   const [y, m, d] = day.split('-').map(Number)
   if (!y || !m || !d) return now
   return new Date(y, m - 1, d, 12, 0, 0, 0).getTime()
+}
+
+/** ", on 28 Dec" for a picked day; nothing for today. */
+function onDay(day: string): string {
+  if (!day || day === today()) return ''
+  const label = dayLabel(atOn(day))
+  return label === 'Yesterday' ? ', yesterday' : ', on ' + label
 }
 
 const emailOk = (v: string) => /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(v.trim())
@@ -215,8 +223,12 @@ export interface LoanForm {
   cur: string
   /** Borrowed by you: a debt. */
   owe: boolean
-  /** It moves through the account now, rather than already being in the balance. */
-  moves: boolean
+  /**
+   * It moves through the account now (borrowed or lent today), rather than
+   * being from before and already reflected in the balance. Null until the
+   * person says which: neither is assumed.
+   */
+  moves: boolean | null
 }
 
 /** What the one Add button on Finances can add. */
@@ -312,8 +324,13 @@ export function useApp() {
   const [amt, setAmt] = useState('')
   const [method, setMethod] = useState<Method | null>(null)
   const [note, setNote] = useState('')
+  // The day an expense is recorded on, yyyy-mm-dd. Empty is today — still
+  // today if the app is left open past midnight.
+  const [recDay, setRecDay] = useState('')
   // Money coming in, recorded from Home: closed while null.
-  const [incomeRec, setIncomeRec] = useState<{ amt: string; name: string } | null>(null)
+  const [incomeRec, setIncomeRec] = useState<{ amt: string; name: string; day: string } | null>(
+    null,
+  )
   // True while the amount is being typed: the tab bar steps aside so the
   // phone's keyboard does not cover the ways of paying.
   const [typing, setTyping] = useState(false)
@@ -386,7 +403,7 @@ export function useApp() {
   const mainCur = selCurs.includes(data.mainCur) ? data.mainCur : selCurs[0]
   const activeCur = selCurs.includes(balCur) ? balCur : mainCur
 
-  const cents = data.settings.cents
+  const cents = !data.settings.wholeUnits
   const fmt = useCallback((n: number) => fmtMoney(n, mainCur, cents), [mainCur, cents])
   const fmtIn = useCallback((n: number, code: string) => fmtMoney(n, code, cents), [cents])
 
@@ -1077,7 +1094,7 @@ export function useApp() {
       method,
       note: note.trim(),
       cur: mainCur,
-      at: Date.now(),
+      at: atOn(recDay),
     }
     // Nothing else moves: the balance is worked out from the last check-up
     // and everything recorded since, so recording is only recording.
@@ -1091,8 +1108,11 @@ export function useApp() {
     setAmt('')
     setNote('')
     setMethod(null)
-    showToast('Recorded ' + fmt(num) + '.', 'ok')
-  }, [num, method, note, mainCur, fmt, showToast])
+    // The next one starts on today again, so a picked day is never carried
+    // over by accident.
+    setRecDay('')
+    showToast('Recorded ' + fmt(num) + onDay(recDay) + '.', 'ok')
+  }, [num, method, note, mainCur, recDay, fmt, showToast])
 
   /**
    * Money that came in, recorded as it arrives: it joins the balance at
@@ -1104,7 +1124,7 @@ export function useApp() {
     const v = toNumber(incomeRec.amt)
     if (v <= 0) return fail('incamt', 'Give it an amount.')
     const name = incomeRec.name.trim() || 'Income'
-    const now = Date.now()
+    const day = incomeRec.day || today()
     setData((d) => ({
       ...d,
       incomes: [
@@ -1113,9 +1133,9 @@ export function useApp() {
           name,
           amt: v,
           cur: mainCur,
-          date: today(),
+          date: day,
           counted: false,
-          receivedAt: now,
+          receivedAt: atOn(day),
           recorded: true,
         },
         ...d.incomes,
@@ -1123,7 +1143,7 @@ export function useApp() {
     }))
     setIncomeRec(null)
     clearErr()
-    showToast(fmt(v) + ' in, from ' + name + '.', 'ok')
+    showToast(fmt(v) + ' in, from ' + name + onDay(day) + '.', 'ok')
   }, [incomeRec, mainCur, fail, clearErr, fmt, showToast])
 
   const askDelete = useCallback(
@@ -1450,7 +1470,7 @@ export function useApp() {
   /** Typing only stages the safety net; the Set button makes it count. */
   const editSafety = useCallback(
     (raw: string) => {
-      setFSafety(clean(raw))
+      setFSafety(typedAmount(raw))
       clearErr()
     },
     [clearErr],
@@ -1550,7 +1570,7 @@ export function useApp() {
 
   const editRate = useCallback(
     (code: string, raw: string) => {
-      const value = clean(raw)
+      const value = typedAmount(raw)
       setRateEdit({ code, value })
       const n = Number(value)
       if (!value || !n || n <= 0) return
@@ -1999,7 +2019,7 @@ export function useApp() {
         accountId: accounts[0]?.id ?? '',
         cur: accounts[0]?.curs[0] ?? mainCur,
         owe,
-        moves: true,
+        moves: null,
       })
       setRepay(null)
       clearErr()
@@ -2019,6 +2039,12 @@ export function useApp() {
     if (!person) return fail('lperson', owe ? 'Who do you owe?' : 'Who did you lend it to?')
     const v = toNumber(loanForm.amt)
     if (v <= 0) return fail('lamt', 'Give it an amount.')
+    if (moves === null) {
+      return fail(
+        'lmoves',
+        owe ? 'Did you borrow it now, or is it an old debt?' : 'Are you lending it now, or was it before?',
+      )
+    }
     const acc = accounts.find((a) => a.id === loanForm.accountId)
     if (!acc) return fail('lacc', 'Pick an account.')
     const cur = selCurs.includes(loanForm.cur) ? loanForm.cur : acc.curs[0]
@@ -2491,6 +2517,8 @@ export function useApp() {
     shortfall,
     amt,
     num,
+    recDay,
+    setRecDay,
     method,
     note,
     fName,

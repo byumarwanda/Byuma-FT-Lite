@@ -10,6 +10,28 @@
 
 export const MINUS = '−'
 
+/**
+ * Whether a currency has a smaller coin worth showing. Most do (USD 12.50,
+ * TL 3.75); some are counted in whole units only (RWF, UGX, JPY), and
+ * those are never shown with decimals. TL is the app's name for TRY.
+ */
+const minor = new Map<string, boolean>()
+export function hasCents(code: string): boolean {
+  let v = minor.get(code)
+  if (v === undefined) {
+    try {
+      const iso = code === 'TL' ? 'TRY' : code
+      const digits = new Intl.NumberFormat('en', { style: 'currency', currency: iso })
+        .resolvedOptions().maximumFractionDigits
+      v = (digits ?? 2) > 0
+    } catch {
+      v = true
+    }
+    minor.set(code, v)
+  }
+  return v
+}
+
 export function group(n: number, cents = false): string {
   const a = Math.abs(n)
   // With cents on, an amount that has them shows both places: USD 12.50.
@@ -19,8 +41,12 @@ export function group(n: number, cents = false): string {
   return Math.round(a).toLocaleString('en-US')
 }
 
-/** Whole units unless `cents` is asked for (Profile → Show cents). */
+/**
+ * With `cents` on (the default; Profile → Show cents), an amount shows its
+ * decimals when it has them, in any currency that has a smaller coin.
+ */
 export function fmt(n: number, code: string, cents = false): string {
+  cents = cents && hasCents(code)
   return (n < 0 && Math.abs(n) >= (cents ? 0.005 : 0.5) ? MINUS : '') + code + ' ' + group(n, cents)
 }
 
@@ -29,6 +55,21 @@ export function groupTyped(v: string): string {
   const parts = v.split('.')
   const whole = Number(parts[0] || 0).toLocaleString('en-US')
   return parts.length > 1 ? whole + '.' + parts[1] : whole
+}
+
+/**
+ * A phone set to Turkish, French and many other languages shows a comma
+ * on its number keyboard, not a point. A comma just typed at the end, with
+ * no point yet, is that decimal mark. Every other comma is the grouping
+ * the field itself shows (1,000) and is dropped.
+ */
+export function typedComma(raw: string): string {
+  return raw.endsWith(',') && !raw.includes('.') ? raw.slice(0, -1) + '.' : raw
+}
+
+/** What a person typed into an amount field: digits and one point. */
+export function typedAmount(raw: string): string {
+  return clean(typedComma(raw))
 }
 
 /** Strip everything that is not a digit or a decimal point. */
@@ -42,7 +83,7 @@ export function clean(v: string): string {
  * decimals, at most nine characters.
  */
 export function sanitizeAmount(raw: string): string {
-  let v = raw.replace(/[^0-9.]/g, '')
+  let v = typedComma(raw).replace(/[^0-9.]/g, '')
   const dot = v.indexOf('.')
   if (dot !== -1) {
     // Keep the first point, drop any others, then cap the decimals at two.

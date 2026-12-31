@@ -1,6 +1,6 @@
 import type { App } from '../useApp'
 import type { Account, Method, Prio } from '../types'
-import { clean, groupTyped } from '../lib/money'
+import { groupTyped, typedAmount } from '../lib/money'
 import { convert } from '../lib/rates'
 import { ACCENT, CurCode, DANGER, FormError, LINE, pick } from '../components/ui'
 import { ChevronRight, MICON } from '../components/icons'
@@ -161,7 +161,7 @@ function BalField({ app, a, c, label }: { app: App; a: Account; c: string; label
         placeholder="0"
         value={app.fBal[key] ? groupTyped(app.fBal[key]) : ''}
         onChange={(e) => {
-          app.setFBal({ ...app.fBal, [key]: clean(e.target.value) })
+          app.setFBal({ ...app.fBal, [key]: typedAmount(e.target.value) })
           app.clearErr()
         }}
       />
@@ -361,7 +361,7 @@ export function PlanFormBox({ app, inCard }: { app: App; inCard?: boolean }) {
           placeholder="0"
           value={pf.amt ? groupTyped(pf.amt) : ''}
           onChange={(e) => {
-            app.setPlanForm({ ...pf, amt: clean(e.target.value) })
+            app.setPlanForm({ ...pf, amt: typedAmount(e.target.value) })
             app.clearErr()
           }}
         />
@@ -429,7 +429,7 @@ export function IncomeFormBox({ app, inCard }: { app: App; inCard?: boolean }) {
           placeholder="0"
           value={inf.amt ? groupTyped(inf.amt) : ''}
           onChange={(e) => {
-            app.setIncomeForm({ ...inf, amt: clean(e.target.value) })
+            app.setIncomeForm({ ...inf, amt: typedAmount(e.target.value) })
             app.clearErr()
           }}
         />
